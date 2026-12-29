@@ -94,3 +94,32 @@ resource "aws_vpc_security_group_ingress_rule" "rdp_from_anywhere" {
   ip_protocol       = "tcp"
   cidr_ipv4         = "0.0.0.0/0"
 }
+
+# The data bucket is encrypted, so its only encryption/versioning mistake is violation 7.
+resource "aws_s3_bucket_server_side_encryption_configuration" "data" {
+  bucket = aws_s3_bucket.data.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+# VIOLATION 7 (s3_encryption): versioning is suspended, so overwrites and deletes are permanent.
+resource "aws_s3_bucket_versioning" "data" {
+  bucket = aws_s3_bucket.data.id
+
+  versioning_configuration {
+    status = "Suspended"
+  }
+}
+
+# VIOLATION 8 (s3_encryption): the logs bucket is versioned but has no encryption configuration.
+resource "aws_s3_bucket_versioning" "logs" {
+  bucket = aws_s3_bucket.logs.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}

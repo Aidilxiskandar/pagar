@@ -27,6 +27,25 @@ config_resources contains object.union(resource, {"module_prefix": prefix}) if {
 	object.get(resource, "mode", "managed") == "managed"
 }
 
+# Absolute, index-free addresses of every bucket that a resource of `type` points at through
+# its `bucket` argument. That argument is unknown until apply, so the link is read from the
+# configuration view. The resource must also be planned: with `count = 0` it still appears in
+# the configuration but is never created, so it covers nothing.
+#
+# Limitations:
+#   - Indirect references (via a variable, local or module output) are not followed, so the
+#     bucket is reported as uncovered (fails closed).
+#   - Indexes are ignored: covering one instance of a count/for_each bucket counts for all.
+buckets_covered_by(type) := {address |
+	some resource in config_resources
+	resource.type == type
+	concat("", [resource.module_prefix, resource.address]) in _planned_addresses
+	some reference in resource.expressions.bucket.references
+	address := concat("", [resource.module_prefix, strip_index(reference)])
+}
+
+_planned_addresses contains strip_index(resource.address) if some resource in resources
+
 # Remove count/for_each index suffixes: `module.a["k"].aws_s3_bucket.b[0]` -> `module.a.aws_s3_bucket.b`.
 strip_index(address) := regex.replace(address, `\[[^\]]*\]`, "")
 

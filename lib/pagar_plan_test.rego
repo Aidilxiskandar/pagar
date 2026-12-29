@@ -96,3 +96,48 @@ test_strip_index_removes_numeric_and_key_indexes if {
 test_strip_index_leaves_plain_address if {
 	plan.strip_index("aws_s3_bucket.b") == "aws_s3_bucket.b"
 }
+
+# --- buckets_covered_by ---
+
+pab_type := "aws_s3_bucket_public_access_block"
+
+config_pab(refs) := {
+	"address": "aws_s3_bucket_public_access_block.x",
+	"type": pab_type,
+	"mode": "managed",
+	"expressions": {"bucket": {"references": refs}},
+}
+
+test_buckets_covered_by_planned_resource if {
+	p := {
+		"planned_values": {"root_module": {"resources": [res("aws_s3_bucket_public_access_block.x[0]", pab_type)]}},
+		"configuration": {"root_module": {"resources": [config_pab(["aws_s3_bucket.a"])]}},
+	}
+	covered := plan.buckets_covered_by(pab_type) with input as p
+	covered == {"aws_s3_bucket.a"}
+}
+
+# `count = 0` leaves the resource in the configuration but never creates it.
+test_buckets_not_covered_by_unplanned_resource if {
+	p := {"configuration": {"root_module": {"resources": [config_pab(["aws_s3_bucket.a"])]}}}
+	covered := plan.buckets_covered_by(pab_type) with input as p
+	covered == set()
+}
+
+test_buckets_covered_by_carries_module_prefix if {
+	p := {
+		"planned_values": {"root_module": {"child_modules": [{"resources": [res("module.m.aws_s3_bucket_public_access_block.x", pab_type)]}]}},
+		"configuration": {"root_module": {"module_calls": {"m": {"module": {"resources": [config_pab(["aws_s3_bucket.a"])]}}}}},
+	}
+	covered := plan.buckets_covered_by(pab_type) with input as p
+	covered == {"module.m.aws_s3_bucket.a"}
+}
+
+test_buckets_not_covered_by_other_type if {
+	p := {
+		"planned_values": {"root_module": {"resources": [res("aws_s3_bucket_public_access_block.x", pab_type)]}},
+		"configuration": {"root_module": {"resources": [config_pab(["aws_s3_bucket.a"])]}},
+	}
+	covered := plan.buckets_covered_by("aws_s3_bucket_versioning") with input as p
+	covered == set()
+}

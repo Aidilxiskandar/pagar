@@ -45,7 +45,7 @@ benchmark text is reproduced — see [ADR 0003](docs/adr/0003-control-number-onl
 | Resource | Rule | Control (by number) |
 |----------|------|---------------------|
 | S3 | Block all public access | CIS 2.1.x / NIST PR.DS |
-| S3 | Encryption + versioning *(Phase 2)* | CIS 2.1.x / NIST PR.DS |
+| S3 | Encryption configured + versioning enabled | CIS 2.1.x / NIST PR.DS |
 | Security group | No `0.0.0.0/0` to SSH/RDP | CIS 5.x / NIST PR.AC |
 | IAM | No `Action:"*"` + `Resource:"*"` *(Phase 2)* | CIS 1.x / NIST PR.AC |
 | RDS | Encrypted + not public *(Phase 2)* | CIS 2.3.x / NIST PR.DS |

@@ -45,17 +45,9 @@ deny contains msg if {
 deny contains msg if {
 	some bucket in plan.resources
 	bucket.type == "aws_s3_bucket"
-	not plan.strip_index(bucket.address) in _covered_buckets
+	not plan.strip_index(bucket.address) in plan.buckets_covered_by("aws_s3_bucket_public_access_block")
 	msg := sprintf(
 		"S3 bucket %q has no public access block (CIS 2.1.x / NIST PR.DS)",
 		[bucket.address],
 	)
-}
-
-# Absolute, index-free addresses of every bucket some PAB points at.
-_covered_buckets contains address if {
-	some pab in plan.config_resources
-	pab.type == "aws_s3_bucket_public_access_block"
-	some reference in pab.expressions.bucket.references
-	address := concat("", [pab.module_prefix, plan.strip_index(reference)])
 }

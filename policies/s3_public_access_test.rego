@@ -83,7 +83,7 @@ test_deny_bucket_without_pab if {
 # Fails: the only PAB covers a different bucket.
 test_deny_bucket_when_pab_covers_other_bucket if {
 	p := plan_with_config(
-		[bucket("aws_s3_bucket.data"), bucket("aws_s3_bucket.logs")],
+		[bucket("aws_s3_bucket.data"), bucket("aws_s3_bucket.logs"), pab("aws_s3_bucket_public_access_block.x", all_true)],
 		[config_pab(["aws_s3_bucket.logs.id", "aws_s3_bucket.logs"])],
 	)
 	result := public_access.deny with input as p
@@ -95,7 +95,7 @@ test_deny_bucket_when_pab_covers_other_bucket if {
 # Passes: bucket covered by a PAB whose flags are all true.
 test_allow_bucket_with_covering_pab if {
 	p := plan_with_config(
-		[bucket("aws_s3_bucket.data"), pab("aws_s3_bucket_public_access_block.data", all_true)],
+		[bucket("aws_s3_bucket.data"), pab("aws_s3_bucket_public_access_block.x", all_true)],
 		[config_pab(["aws_s3_bucket.data.id", "aws_s3_bucket.data"])],
 	)
 	result := public_access.deny with input as p
@@ -105,7 +105,7 @@ test_allow_bucket_with_covering_pab if {
 # Coverage still matches when the bucket uses count/for_each (indexed address).
 test_allow_indexed_bucket_with_covering_pab if {
 	p := plan_with_config(
-		[bucket("aws_s3_bucket.data[0]")],
+		[bucket("aws_s3_bucket.data[0]"), pab("aws_s3_bucket_public_access_block.x[0]", all_true)],
 		[config_pab(["aws_s3_bucket.data[0].id", "aws_s3_bucket.data[0]", "aws_s3_bucket.data"])],
 	)
 	result := public_access.deny with input as p
@@ -125,7 +125,10 @@ test_deny_child_module_bucket_without_pab if {
 # A child-module bucket covered by a PAB in the same child module is allowed.
 test_allow_child_module_bucket_with_pab if {
 	p := {
-		"planned_values": {"root_module": {"child_modules": [{"resources": [bucket("module.m.aws_s3_bucket.data")]}]}},
+		"planned_values": {"root_module": {"child_modules": [{"resources": [
+			bucket("module.m.aws_s3_bucket.data"),
+			pab("module.m.aws_s3_bucket_public_access_block.x", all_true),
+		]}]}},
 		"configuration": {"root_module": {"module_calls": {"m": {"module": {"resources": [config_pab(["aws_s3_bucket.data"])]}}}}},
 	}
 	result := public_access.deny with input as p
@@ -143,10 +146,20 @@ test_deny_flag_false_in_child_module if {
 	count(result) == 1
 }
 
+# A PAB with `count = 0` is in the configuration but never created, so it covers nothing.
+test_deny_bucket_when_pab_is_not_planned if {
+	p := plan_with_config([bucket("aws_s3_bucket.data")], [config_pab(["aws_s3_bucket.data"])])
+	result := public_access.deny with input as p
+	count(result) == 1
+}
+
 # A PAB in the root module does not cover a same-named bucket in a child module.
 test_deny_child_bucket_not_covered_by_root_pab if {
 	p := {
-		"planned_values": {"root_module": {"child_modules": [{"resources": [bucket("module.m.aws_s3_bucket.data")]}]}},
+		"planned_values": {"root_module": {
+			"resources": [pab("aws_s3_bucket_public_access_block.x", all_true)],
+			"child_modules": [{"resources": [bucket("module.m.aws_s3_bucket.data")]}],
+		}},
 		"configuration": {"root_module": {"resources": [config_pab(["aws_s3_bucket.data"])]}},
 	}
 	result := public_access.deny with input as p

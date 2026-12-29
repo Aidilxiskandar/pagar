@@ -76,6 +76,6 @@ jobs:
           bash scripts/plan.sh examples/bad
           out=$(conftest test examples/bad/plan.json --all-namespaces -p policies -p lib --output json) || true
           n=$(echo "${out}" | jq '[.[] | (.failures // [])[]] | length')
-          echo "bad example violations: ${n} (expected 7)"
+          echo "bad example violations: ${n} (expected 9)"
           # Asserting the exact count means CI notices if any single guardrail stops biting.
-          test "${n}" -eq 7
+          test "${n}" -eq 9

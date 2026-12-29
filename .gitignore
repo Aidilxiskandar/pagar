@@ -1,0 +1,17 @@
+# OPA / Conftest
+*.tar.gz
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+plan.json
+plan.binary
+
+# Claude memory
+.claude/
+
+# macOS
+.DS_Store
+tfplan

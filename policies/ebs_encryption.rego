@@ -1,7 +1,8 @@
 # Guardrail: EBS volumes must be encrypted.
 # Maps to CIS AWS Foundations v5.0.0 5.1.1 / NIST CSF 2.0 PR.DS-01 (see docs/CONTROL_MAPPING.md).
 #
-# Checks standalone volumes, the disks declared on instances, and launch template mappings.
+# Checks standalone volumes, the disks declared on instances
+# (including spot requests), and launch template mappings.
 # Encryption must be set to true. Unset or unknown until apply fails closed.
 #
 # An instance with no root_block_device still gets a root disk, but the plan says nothing
@@ -11,10 +12,13 @@
 #   - Account-wide default encryption (aws_ebs_encryption_by_default) is not considered:
 #     each volume must say so itself.
 #   - A launch template that does not map its AMI's root disk is not warned about.
-#   - aws_launch_configuration and other resources that create volumes are not checked.
+#   - Other resources that create volumes (e.g. aws_launch_configuration, aws_spot_fleet_request,
+#     aws_ebs_snapshot_copy) are not checked.
 package pagar.ebs.encryption
 
 import data.pagar.lib.plan
+
+instance_types := {"aws_instance", "aws_spot_instance_request"}
 
 deny contains msg if {
 	some volume in _volumes
@@ -27,7 +31,7 @@ deny contains msg if {
 
 warn contains msg if {
 	some resource in plan.resources
-	resource.type == "aws_instance"
+	resource.type in instance_types
 	count(object.get(resource.values, "root_block_device", [])) == 0
 	msg := sprintf(
 		"EC2 instance %q has no root_block_device, so its root disk was not checked for encryption",
@@ -43,14 +47,14 @@ _volumes contains {"label": sprintf("%q", [resource.address]), "settings": resou
 
 _volumes contains {"label": label, "settings": disk} if {
 	some resource in plan.resources
-	resource.type == "aws_instance"
+	resource.type in instance_types
 	some disk in resource.values.root_block_device
 	label := sprintf("root_block_device of %q", [resource.address])
 }
 
 _volumes contains {"label": label, "settings": disk} if {
 	some resource in plan.resources
-	resource.type == "aws_instance"
+	resource.type in instance_types
 	some i, disk in resource.values.ebs_block_device
 	label := sprintf("%v (disk %d) of %q", [object.get(disk, "device_name", "unnamed"), i, resource.address])
 }

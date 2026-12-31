@@ -115,3 +115,13 @@ test_deny_launch_template_unencrypted if {
 test_allow_launch_template_without_ebs if {
 	count(denials("aws_launch_template", mapping("/dev/sdc", []))) == 0
 }
+
+# --- Spot instances ---
+
+test_spot_instance_checked_like_instance if {
+	type := "aws_spot_instance_request"
+	count(denials(type, encrypted_root)) == 0
+	count(denials(type, {"root_block_device": [{"encrypted": false}]})) == 1
+	count(denials(type, object.union(encrypted_root, {"ebs_block_device": [{"device_name": "/dev/sdf"}]}))) == 1
+	count(warnings(type, {})) == 1
+}

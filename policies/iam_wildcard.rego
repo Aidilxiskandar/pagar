@@ -4,11 +4,13 @@
 # Policy text is read from:
 #   - `policy` on aws_iam_policy and aws_iam_{role,user,group}_policy
 #   - `inline_policy` blocks on aws_iam_role
+#   - `inline_policy` on aws_ssoadmin_permission_set_inline_policy
 #   - aws_iam_policy_document data sources that Terraform cannot resolve until apply. The
 #     finished JSON is unknown then, but the statements are still visible in the plan.
 #
 # Policy text built another way (e.g. jsonencode) that includes a value unknown until apply
-# is not visible at all. That produces a warning rather than a silent pass.
+# is not visible at all. That, or text that is not valid JSON, produces a warning
+# rather than a silent pass.
 #
 # Known limitations:
 #   - Attaching the AWS-managed AdministratorAccess policy is not checked.
@@ -21,11 +23,13 @@ package pagar.iam.wildcard
 
 import data.pagar.lib.plan
 
-policy_types := {
-	"aws_iam_policy",
-	"aws_iam_role_policy",
-	"aws_iam_user_policy",
-	"aws_iam_group_policy",
+# Resource type -> the argument holding its policy text.
+policy_arguments := {
+	"aws_iam_policy": "policy",
+	"aws_iam_role_policy": "policy",
+	"aws_iam_user_policy": "policy",
+	"aws_iam_group_policy": "policy",
+	"aws_ssoadmin_permission_set_inline_policy": "inline_policy",
 }
 
 deny contains msg if {
@@ -42,12 +46,22 @@ deny contains msg if {
 
 warn contains msg if {
 	some resource in plan.resources
-	resource.type in policy_types
-	not resource.values.policy
-	not _built_from_document(resource)
+	argument := policy_arguments[resource.type]
+	not resource.values[argument]
+	not _built_from_document(resource, argument)
 	msg := sprintf(
 		"IAM policy %q is not known until apply, so it was not checked for wildcards",
 		[resource.address],
+	)
+}
+
+warn contains msg if {
+	some source in _policy_texts
+	is_string(source.text)
+	not json.is_valid(source.text)
+	msg := sprintf(
+		"IAM policy %q is not valid JSON, so it was not checked for wildcards",
+		[source.address],
 	)
 }
 
@@ -77,9 +91,9 @@ _allow_statements contains statement if {
 	}
 }
 
-_policy_texts contains {"address": resource.address, "text": resource.values.policy} if {
+_policy_texts contains {"address": resource.address, "text": resource.values[argument]} if {
 	some resource in plan.resources
-	resource.type in policy_types
+	argument := policy_arguments[resource.type]
 }
 
 _policy_texts contains {"address": resource.address, "text": inline.policy} if {
@@ -94,9 +108,9 @@ _as_list(value) := value if is_array(value)
 _as_list(value) := [value] if not is_array(value)
 
 # The document's own statements are checked above, so no warning is needed.
-_built_from_document(resource) if {
+_built_from_document(resource, argument) if {
 	some config in plan.config_resources
 	concat("", [config.module_prefix, config.address]) == plan.strip_index(resource.address)
-	some reference in config.expressions.policy.references
+	some reference in config.expressions[argument].references
 	startswith(reference, "data.aws_iam_policy_document.")
 }

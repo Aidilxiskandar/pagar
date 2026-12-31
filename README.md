@@ -106,6 +106,8 @@ git ls-files -z '*.tf' '*.tfvars' |
   in the console.
 - **Some things only warn.** An EC2 instance with no declared root disk, or an IAM policy that is
   unknown until apply, gives a warning because the plan cannot prove it either way.
+- **The wrong file fails.** Plan checks stop with an error if the input is not a Terraform plan. The
+  secrets scan has no such check, so make sure it is given your `.tf` files.
 - **No trail is not a failure.** CloudTrail usually lives in its own stack, so a plan without one
   is not reported.
 - **The secrets scan is basic.** It can miss a secret with an innocent name, and it does not read

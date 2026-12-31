@@ -168,3 +168,108 @@ test_ignores_plan_json if {
 	tf := {"planned_values": {"root_module": {"resources": [{"values": {"password": "made-up"}}]}}}
 	count(denials(tf)) == 0
 }
+
+# --- Names that are plural, suffixed or wrap a collection ---
+
+test_deny_plural_and_suffixed_names if {
+	every name in [
+		"passwords", "api_tokens", "credentials", "db_password_prod", "password_1", "secret-backup", "private_key_pem",
+	] {
+		count(denials(db({name: "made-up"}))) == 1
+	}
+}
+
+test_deny_secret_inside_map if {
+	every value in [{"prod": "made-up"}, {"prod": ["made-up"]}, {"prod": {"db": "made-up"}}] {
+		count(denials({"locals": [{"api_tokens": value}]})) == 1
+	}
+}
+
+test_deny_variable_with_collection_default if {
+	every value in [["made-up"], {"prod": "made-up"}, {"prod": {"main": "made-up"}}] {
+		count(denials({"variable": {"db_password": [{"default": value}]}})) == 1
+	}
+}
+
+test_deny_embedded_secret_containing_dollar_sign if {
+	count(denials(db({"settings": `${jsonencode({ password = "ma$de-up$" })}`}))) == 1
+}
+
+# Settings about a secret, not the secret itself.
+test_allow_settings_about_secrets if {
+	every attributes in [
+		{"http_tokens": "optional"},
+		{"master_user_secret_kms_key_id": "alias/db"},
+		{"secret_arn": "arn:aws:secretsmanager:x"},
+		{"password_policy": "strict"},
+		{"auth_token_update_strategy": "ROTATE"},
+		{"access_token_validity": 60},
+		{"password_reuse_prevention": 24},
+		{"shared_credentials_files": ["~/.aws/credentials"]},
+		{"tokenizer": "standard"},
+		{"settings": `{"token_type": "Bearer"}`},
+	] {
+		count(denials(db(attributes))) == 0
+	}
+}
+
+test_allow_harmless_keys_in_sensitive_map if {
+	tf := {"variable": {"db_credentials": [{"default": {"username": "pagar", "host": "db.internal"}}]}}
+	count(denials(tf)) == 0
+}
+
+# A resource called "db_password" does not make its other arguments secret.
+test_allow_sensitive_block_label if {
+	tf := {"resource": {"aws_secretsmanager_secret": {"db_password": [{"description": "app", "tags": {"Team": "web"}}]}}}
+	count(denials(tf)) == 0
+}
+
+# Same for a nested block, which holds settings rather than secret values.
+test_allow_settings_in_sensitive_block if {
+	count(denials(db({"secret": [{"optional": "yes"}]}))) == 0
+}
+
+# --- Cases found by scanning public Terraform modules (terraform-aws-modules) ---
+
+test_deny_secrets_as_written_in_public_modules if {
+	every attributes in [
+		{"auth_token": "Made-Up-Token-123!"},
+		{"password_wo": "MadeUpPassword"},
+		{"default_user": {"passwords": ["made-up-password"]}},
+		{"users": {"curly": {"authentication_mode": {"passwords": ["made-up-password"]}}}},
+	] {
+		count(denials({"module": {"db": [attributes]}})) == 1
+	}
+}
+
+test_allow_settings_as_written_in_public_modules if {
+	every attributes in [
+		{"policy_statements": {"secrets_manager_get_value": {"effect": "Allow", "actions": ["secretsmanager:GetSecretValue"]}}},
+		{"master_user_password_rotation_schedule_expression": "rate(15 days)"},
+		{"repositoryCredentials": {"credentialsParameter": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:x"}},
+		{"secret": "arn:aws-cn:secretsmanager:cn-north-1:123456789012:secret:x"},
+		{"tokens_per_minute": "100"},
+	] {
+		count(denials({"module": {"db": [attributes]}})) == 0
+	}
+}
+
+test_deny_camel_case_and_short_names if {
+	every name in ["dbPasswordProd", "apiKeyBackup", "pwd", "DB_PWD"] {
+		count(denials(db({name: "made-up"}))) == 1
+	}
+}
+
+test_deny_secret_inside_escaped_json if {
+	count(denials(db({"settings": `${jsonencode("{\"password\": \"made-up\"}")}`}))) == 1
+}
+
+test_allow_empty_secret_inside_escaped_json if {
+	count(denials(db({"settings": `${jsonencode("{\"password\": \"\"}")}`}))) == 0
+}
+
+# The block's own name decides here, exactly as an argument's name would.
+test_variable_name_treated_like_argument_name if {
+	count(denials({"variable": {"db_password_prod": [{"default": "made-up"}]}})) == 1
+	count(denials({"variable": {"password_policy": [{"default": "strict"}]}})) == 0
+}

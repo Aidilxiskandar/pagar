@@ -46,13 +46,22 @@ config_resources contains object.union(resource, {"module_prefix": prefix}) if {
 # Limitations:
 #   - Indirect references (via a variable, local or module output) are not followed, so the
 #     bucket is reported as uncovered (fails closed).
+#   - An argument that could mean several buckets (`var.x ? a.id : b.id`) covers none of them.
 #   - Indexes are ignored: covering one instance of a count/for_each bucket counts for all.
 buckets_covered_by(type) := {address |
 	some resource in config_resources
 	resource.type == type
 	concat("", [resource.module_prefix, resource.address]) in _planned_addresses
-	some reference in resource.expressions.bucket.references
-	address := concat("", [resource.module_prefix, strip_index(reference)])
+	buckets := _referenced_buckets(resource.expressions.bucket.references)
+	count(buckets) == 1
+	some bucket in buckets
+	address := concat("", [resource.module_prefix, bucket])
+}
+
+# Terraform lists `aws_s3_bucket.a.id` and `aws_s3_bucket.a` for one reference: both mean bucket a.
+_referenced_buckets(references) := {bucket |
+	some reference in references
+	some bucket in regex.find_n(`^aws_s3_bucket\.[^.\[]+`, reference, 1)
 }
 
 _planned_addresses contains strip_index(resource.address) if some resource in resources

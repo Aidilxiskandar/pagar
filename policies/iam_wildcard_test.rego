@@ -174,3 +174,30 @@ test_no_warning_when_policy_text_is_known if {
 	result := wildcard.warn with input as plan([iam_policy([admin])])
 	count(result) == 0
 }
+
+# --- SSO permission sets and unreadable text ---
+
+sso_plan(values) := {"planned_values": {"root_module": {"resources": [{
+	"address": "aws_ssoadmin_permission_set_inline_policy.main",
+	"type": "aws_ssoadmin_permission_set_inline_policy",
+	"mode": "managed",
+	"values": values,
+}]}}}
+
+test_deny_sso_inline_policy if {
+	text := json.marshal({"Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]})
+	result := wildcard.deny with input as sso_plan({"inline_policy": text})
+	count(result) == 1
+}
+
+test_warn_sso_inline_policy_unknown if {
+	result := wildcard.warn with input as sso_plan({})
+	count(result) == 1
+}
+
+test_warn_policy_text_not_valid_json if {
+	result := wildcard.warn with input as sso_plan({"inline_policy": "not json"})
+	count(result) == 1
+	some msg in result
+	contains(msg, "not valid JSON")
+}

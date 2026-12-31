@@ -2,8 +2,8 @@
 
 Which published controls each guardrail relates to, **by number only**
 ([ADR 0003](adr/0003-control-number-only-mapping.md) explains why no benchmark text is copied).
-Messages cite the CIS v5.0.0 and NIST numbers. `policies/control_numbers_test.rego` fails if a
-message stops matching this table.
+Messages cite the CIS v5.0.0 and NIST numbers. `policies/control_numbers_test.rego` checks
+the messages against its own copy of those numbers, so update it together with this table.
 
 | Guardrail | Policy file | CIS AWS v5.0.0 | CIS AWS v7.0.0 | NIST CSF 2.0 |
 |-----------|-------------|----------------|----------------|--------------|

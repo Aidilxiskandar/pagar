@@ -62,6 +62,8 @@ pagar/
 ├── README.md                 # what it is, quickstart, mapping table, honest note
 ├── LICENSE
 ├── policies/                 # one concern per file
+│   ├── plan_input.rego             # fails if the input is not a plan
+│   ├── plan_input_test.rego
 │   ├── s3_public_access.rego
 │   ├── s3_public_access_test.rego
 │   ├── s3_encryption.rego

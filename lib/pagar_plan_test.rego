@@ -150,3 +150,32 @@ test_data_sources_only_returns_data_mode if {
 	ds := plan.data_sources with input as p
 	addresses(ds) == {"data.aws_x.y"}
 }
+
+# --- ambiguous bucket references ---
+
+bucket_plan(references) := {
+	"planned_values": {"root_module": {"resources": [res("aws_x.p", "aws_x")]}},
+	"configuration": {"root_module": {"resources": [{
+		"address": "aws_x.p",
+		"type": "aws_x",
+		"mode": "managed",
+		"expressions": {"bucket": {"references": references}},
+	}]}},
+}
+
+# `var.x ? a.id : b.id` protects one bucket, but the plan does not say which.
+test_reference_to_two_buckets_covers_neither if {
+	references := ["var.x", "aws_s3_bucket.a.id", "aws_s3_bucket.a", "aws_s3_bucket.b.id", "aws_s3_bucket.b"]
+	covered := plan.buckets_covered_by("aws_x") with input as bucket_plan(references)
+	covered == set()
+}
+
+test_reference_to_one_bucket_covers_it if {
+	every references in [
+		["aws_s3_bucket.a.id", "aws_s3_bucket.a"],
+		["aws_s3_bucket.a[0].id", "aws_s3_bucket.a[0]", "aws_s3_bucket.a"],
+	] {
+		covered := plan.buckets_covered_by("aws_x") with input as bucket_plan(references)
+		covered == {"aws_s3_bucket.a"}
+	}
+}

@@ -15,3 +15,6 @@ plan.binary
 # macOS
 .DS_Store
 tfplan
+
+# Archify (generated diagrams)
+.archify/

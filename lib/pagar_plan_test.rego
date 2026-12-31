@@ -141,3 +141,12 @@ test_buckets_not_covered_by_other_type if {
 	covered := plan.buckets_covered_by("aws_s3_bucket_versioning") with input as p
 	covered == set()
 }
+
+# --- data_sources ---
+
+test_data_sources_only_returns_data_mode if {
+	d := {"address": "data.aws_x.y", "type": "aws_x", "mode": "data", "values": {}}
+	p := {"planned_values": {"root_module": {"child_modules": [{"resources": [d, res("aws_x.z", "aws_x")]}]}}}
+	ds := plan.data_sources with input as p
+	addresses(ds) == {"data.aws_x.y"}
+}

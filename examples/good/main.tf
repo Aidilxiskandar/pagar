@@ -106,3 +106,17 @@ resource "aws_vpc_security_group_ingress_rule" "all_internal" {
   ip_protocol       = "-1"
   cidr_ipv4         = "10.0.0.0/8"
 }
+
+# IAM access limited to one action on one bucket. The bucket ARN is unknown until apply, so
+# this also exercises the policy-document path of the IAM guardrail.
+data "aws_iam_policy_document" "read_data" {
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.data.arn}/*"]
+  }
+}
+
+resource "aws_iam_policy" "read_data" {
+  name   = "pagar-example-good-read-data"
+  policy = data.aws_iam_policy_document.read_data.json
+}

@@ -123,3 +123,16 @@ resource "aws_s3_bucket_versioning" "logs" {
     status = "Enabled"
   }
 }
+
+# VIOLATION 9 (iam_wildcard): full admin, every action on every resource.
+resource "aws_iam_policy" "admin" {
+  name = "pagar-example-bad-admin"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "*"
+      Resource = "*"
+    }]
+  })
+}

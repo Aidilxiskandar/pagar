@@ -9,10 +9,21 @@ package pagar.lib.plan
 # Every managed resource in the planned values: root module and all nested child modules.
 # Data sources (mode "data") are lookups, not infrastructure being created, so they are skipped.
 resources contains resource if {
+	some resource in _planned_entries
+	object.get(resource, "mode", "managed") == "managed"
+}
+
+# Data sources Terraform cannot read until apply. Ones already read during planning are not
+# listed in planned_values; their results are already filled in wherever they are used.
+data_sources contains resource if {
+	some resource in _planned_entries
+	resource.mode == "data"
+}
+
+_planned_entries contains entry if {
 	walk(object.get(input, ["planned_values", "root_module"], {}), [path, module])
 	_is_planned_module_path(path)
-	some resource in object.get(module, "resources", [])
-	object.get(resource, "mode", "managed") == "managed"
+	some entry in object.get(module, "resources", [])
 }
 
 # Every managed resource in the configuration (the un-evaluated source view), across all

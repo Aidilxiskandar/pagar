@@ -42,17 +42,16 @@ particular lack a security engineer to write these checks.
 ## Guardrail set (v1)
 | # | Resource | Rule | CIS / NIST (by number) |
 |---|----------|------|------------------------|
-| 1 | S3 | Block all public access | CIS 2.1.x; NIST PR.DS |
-| 2 | S3 | SSE enabled + versioning on | CIS 2.1.x; NIST PR.DS |
-| 3 | Security groups | Deny 0.0.0.0/0 to SSH (22) and RDP (3389) | CIS 5.x; NIST PR.AC |
-| 4 | IAM | No policy with Action `*` AND Resource `*` | CIS 1.x; NIST PR.AC |
-| 5 | RDS | Storage encrypted + not publicly accessible | CIS 2.3.x; NIST PR.DS |
-| 6 | EBS | Encryption enabled | CIS 2.2.x; NIST PR.DS |
-| 7 | CloudTrail | Enabled, multi-region | CIS 3.x; NIST DE.AE |
-| 8 | .tf hygiene | No hardcoded secrets / plaintext credentials | CIS 1.x; NIST PR.DS |
+| 1 | S3 | Block all public access | CIS 2.1.4; NIST PR.AA-05 |
+| 2 | S3 | SSE enabled + versioning on | NIST PR.DS-01 |
+| 3 | Security groups | Deny 0.0.0.0/0 to SSH (22) and RDP (3389) | CIS 5.3, 5.4; NIST PR.IR-01 |
+| 4 | IAM | No policy with Action `*` AND Resource `*` | CIS 1.15; NIST PR.AA-05 |
+| 5 | RDS | Storage encrypted + not publicly accessible | CIS 2.2.1, 2.2.3; NIST PR.DS-01, PR.IR-01 |
+| 6 | EBS | Encryption enabled | CIS 5.1.1; NIST PR.DS-01 |
+| 7 | CloudTrail | Enabled, multi-region | CIS 3.1; NIST PR.PS-04 |
+| 8 | .tf hygiene | No hardcoded secrets / plaintext credentials | NIST PR.AA-01 |
 
-(Exact control numbers are filled in during the Phase 3 mapping task — placeholders
-above. S3 is split into two policies, public-access and encryption/versioning, which
+(CIS numbers are from v5.0.0; see [CONTROL_MAPPING.md](CONTROL_MAPPING.md). S3 is split into two policies, public-access and encryption/versioning, which
 honours one-concern-per-file and gives 8 guardrails.)
 
 ## Success criteria
@@ -60,7 +59,7 @@ honours one-concern-per-file and gives 8 guardrails.)
 - [ ] `conftest test` against the good stack passes with zero violations.
 - [ ] `opa test policies/` passes; coverage >= 80%.
 - [ ] CI is green on `main` and on PRs; badge in README.
-- [ ] README states what Pagar is, how to run it locally in two commands, the
+- [ ] README states what Pagar is, how to run it locally in a few commands, the
       control-number mapping table, and the "not security/legal advice" honest note.
 - [ ] Repo is public, single `main` branch, commits use the GitHub noreply email.
 - [ ] A reader can understand the whole project from docs/ without running anything.

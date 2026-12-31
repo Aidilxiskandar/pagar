@@ -34,7 +34,7 @@ violation to `examples/bad/` and staying clean in `examples/good/`:
 13. CloudTrail multi-region enabled (`cloudtrail_multiregion.rego`).
 14. No hardcoded secrets / plaintext creds in `.tf` (`no_hardcoded_secrets.rego`) —
     this one inspects raw `.tf` source rather than plan JSON (decided per policy).
-15. **Extract `lib/aws.rego`** only if a helper now has a real second caller (DRY, but
+15. **Extract shared helpers into `lib/`** (done: `lib/pagar_plan.rego`) only if a helper now has a real second caller (DRY, but
     only once the second caller exists). Risk: Low–Medium.
 Exit: all 8 guardrails pass tests, coverage still >=80%, examples updated, CI green.
 
@@ -49,7 +49,7 @@ Exit: all 8 guardrails pass tests, coverage still >=80%, examples updated, CI gr
 Exit: a reader understands the whole project from docs/ without running it.
 
 ## Phase 4 — Optional polish
-20. Static **HTML report** page in the teal cloud-security design system, rendered from
+20. Static **HTML report** page in blue and green (two distinct colours), rendered from
     `conftest test --output json`; publish as CI artifact and/or GitHub Pages.
 21. Add a few more fixtures to push coverage comfortably above 80% and cover edge cases
     (missing attributes, count/for_each-expanded resources).
@@ -67,5 +67,5 @@ Exit: nice-to-haves done; none block v1 success criteria.
 2. **Secrets policy scans raw `.tf` source**, not plan JSON (the one input exception).
 3. **Credential-free CI** — `terraform plan` runs only against local example stacks.
 4. **CIS/NIST exact numbers** filled in Phase 3 (by number only, per ADR 0003).
-5. **HTML report** is Phase 4, static, teal palette.
+5. **HTML report** is Phase 4, static, blue and green.
 6. **Pinned** opa/conftest/Terraform versions in CI.

@@ -1,5 +1,5 @@
 # Guardrail: RDS storage must be encrypted and databases must not be publicly accessible.
-# Maps to CIS AWS Foundations 2.3.x / NIST CSF 2.0 PR.DS (exact numbers in Phase 3).
+# Maps to CIS AWS Foundations v5.0.0 2.2.1, 2.2.3 / NIST CSF 2.0 PR.DS-01, PR.IR-01 (see docs/CONTROL_MAPPING.md).
 #
 # Each setting must hold the secure value. Unset or unknown until apply fails closed.
 #
@@ -20,12 +20,18 @@ required_settings := {
 	"aws_rds_cluster_instance": {"publicly_accessible": false},
 }
 
+# Setting -> the controls it maps to.
+controls := {
+	"storage_encrypted": "CIS 2.2.1 / NIST PR.DS-01",
+	"publicly_accessible": "CIS 2.2.3 / NIST PR.IR-01",
+}
+
 deny contains msg if {
 	some resource in plan.resources
 	some setting, secure_value in required_settings[resource.type]
 	object.get(resource.values, setting, null) != secure_value
 	msg := sprintf(
-		"RDS resource %q must set %s = %v (CIS 2.3.x / NIST PR.DS)",
-		[resource.address, setting, secure_value],
+		"RDS resource %q must set %s = %v (%s)",
+		[resource.address, setting, secure_value, controls[setting]],
 	)
 }

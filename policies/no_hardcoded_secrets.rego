@@ -1,5 +1,5 @@
 # Guardrail: no passwords, keys or tokens written directly in Terraform source.
-# Maps to CIS AWS Foundations 1.x / NIST CSF 2.0 PR.DS (exact numbers in Phase 3).
+# Maps to NIST CSF 2.0 PR.AA-01 (see docs/CONTROL_MAPPING.md).
 #
 # Unlike every other guardrail, this one reads raw .tf / .tfvars files (`conftest --parser
 # hcl2`), not plan JSON. In a plan, variables are already resolved, so a password supplied
@@ -42,7 +42,7 @@ _offline_placeholder := "test"
 deny contains msg if {
 	not input.planned_values
 	some path in _secret_paths
-	msg := sprintf("%s holds a hardcoded secret (CIS 1.x / NIST PR.DS)", [_location(path)])
+	msg := sprintf("%s holds a hardcoded secret (NIST PR.AA-01)", [_location(path)])
 }
 
 _secret_paths contains path if {

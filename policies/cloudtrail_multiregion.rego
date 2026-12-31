@@ -1,5 +1,5 @@
 # Guardrail: CloudTrail trails must cover every region and be switched on.
-# Maps to CIS AWS Foundations 3.x / NIST CSF 2.0 DE.AE (exact numbers in Phase 3).
+# Maps to CIS AWS Foundations v5.0.0 3.1 / NIST CSF 2.0 PR.PS-04 (see docs/CONTROL_MAPPING.md).
 #
 # Unset or unknown until apply fails closed.
 #
@@ -20,7 +20,7 @@ deny contains msg if {
 	some setting in required_settings
 	object.get(resource.values, setting, null) != true
 	msg := sprintf(
-		"CloudTrail %q must set %s = true (CIS 3.x / NIST DE.AE)",
+		"CloudTrail %q must set %s = true (CIS 3.1 / NIST PR.PS-04)",
 		[resource.address, setting],
 	)
 }

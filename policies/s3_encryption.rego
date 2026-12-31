@@ -1,5 +1,5 @@
 # Guardrail: S3 buckets must have encryption configured and versioning enabled.
-# Maps to CIS AWS Foundations 2.1.x / NIST CSF 2.0 PR.DS (exact numbers in Phase 3).
+# Maps to NIST CSF 2.0 PR.DS-01 (see docs/CONTROL_MAPPING.md).
 #
 # Two checks for each of the two settings:
 #   1. Every aws_s3_bucket must be covered by the companion resource
@@ -32,7 +32,7 @@ deny contains msg if {
 	some companion_type, setting in required_companions
 	not plan.strip_index(bucket.address) in plan.buckets_covered_by(companion_type)
 	msg := sprintf(
-		"S3 bucket %q has no %s (CIS 2.1.x / NIST PR.DS)",
+		"S3 bucket %q has no %s (NIST PR.DS-01)",
 		[bucket.address, setting],
 	)
 }
@@ -43,7 +43,7 @@ deny contains msg if {
 	resource.type == "aws_s3_bucket_server_side_encryption_configuration"
 	not _has_approved_algorithm(resource)
 	msg := sprintf(
-		"S3 encryption configuration %q must set sse_algorithm to one of %s (CIS 2.1.x / NIST PR.DS)",
+		"S3 encryption configuration %q must set sse_algorithm to one of %s (NIST PR.DS-01)",
 		[resource.address, concat(", ", sort(approved_algorithms))],
 	)
 }
@@ -54,7 +54,7 @@ deny contains msg if {
 	resource.type == "aws_s3_bucket_versioning"
 	not _versioning_enabled(resource)
 	msg := sprintf(
-		"S3 versioning %q must set status = \"Enabled\" (CIS 2.1.x / NIST PR.DS)",
+		"S3 versioning %q must set status = \"Enabled\" (NIST PR.DS-01)",
 		[resource.address],
 	)
 }

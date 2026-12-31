@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # Pinned to a commit SHA (v4.2.2) — tags are mutable, SHAs are not.
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      # Pinned to a commit SHA (v7.0.1) — tags are mutable, SHAs are not.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Install OPA (pinned + checksum-verified)
         run: |
@@ -46,8 +46,8 @@ jobs:
           sudo install -m 0755 conftest /usr/local/bin/conftest
           conftest --version
 
-      # Pinned to a commit SHA (v3.1.2).
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+      # Pinned to a commit SHA (v4.0.1).
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
         with:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false

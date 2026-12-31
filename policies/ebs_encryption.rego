@@ -1,5 +1,5 @@
 # Guardrail: EBS volumes must be encrypted.
-# Maps to CIS AWS Foundations 2.2.x / NIST CSF 2.0 PR.DS (exact numbers in Phase 3).
+# Maps to CIS AWS Foundations v5.0.0 5.1.1 / NIST CSF 2.0 PR.DS-01 (see docs/CONTROL_MAPPING.md).
 #
 # Checks standalone volumes, the disks declared on instances, and launch template mappings.
 # Encryption must be set to true. Unset or unknown until apply fails closed.
@@ -20,7 +20,7 @@ deny contains msg if {
 	some volume in _volumes
 	not _is_true(volume.settings)
 	msg := sprintf(
-		"EBS volume %s must set encrypted = true (CIS 2.2.x / NIST PR.DS)",
+		"EBS volume %s must set encrypted = true (CIS 5.1.1 / NIST PR.DS-01)",
 		[volume.label],
 	)
 }

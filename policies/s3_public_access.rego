@@ -1,5 +1,5 @@
 # Guardrail: S3 buckets must block all public access.
-# Maps to CIS AWS Foundations 2.1.x / NIST CSF 2.0 PR.DS (exact numbers in Phase 3).
+# Maps to CIS AWS Foundations v5.0.0 2.1.4 / NIST CSF 2.0 PR.AA-05 (see docs/CONTROL_MAPPING.md).
 #
 # Two checks:
 #   1. Every aws_s3_bucket must be covered by an aws_s3_bucket_public_access_block (PAB).
@@ -10,7 +10,7 @@
 # so coverage cannot be checked in planned_values. It is checked in the `configuration`
 # section instead, where the PAB lists what its `bucket` argument references.
 #
-# Known limitations (Phase 2):
+# Known limitations:
 #   - Account-level PAB (aws_s3_account_public_access_block) is not considered.
 #   - Public exposure through bucket ACLs or bucket policies is not evaluated.
 #   - A PAB whose flag values are unknown/computed at plan time is read as "not true".
@@ -36,7 +36,7 @@ deny contains msg if {
 	some flag in required_flags
 	not resource.values[flag] == true
 	msg := sprintf(
-		"S3 public access block %q must set %s = true (CIS 2.1.x / NIST PR.DS)",
+		"S3 public access block %q must set %s = true (CIS 2.1.4 / NIST PR.AA-05)",
 		[resource.address, flag],
 	)
 }
@@ -47,7 +47,7 @@ deny contains msg if {
 	bucket.type == "aws_s3_bucket"
 	not plan.strip_index(bucket.address) in plan.buckets_covered_by("aws_s3_bucket_public_access_block")
 	msg := sprintf(
-		"S3 bucket %q has no public access block (CIS 2.1.x / NIST PR.DS)",
+		"S3 bucket %q has no public access block (CIS 2.1.4 / NIST PR.AA-05)",
 		[bucket.address],
 	)
 }

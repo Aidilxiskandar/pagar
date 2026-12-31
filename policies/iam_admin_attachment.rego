@@ -1,5 +1,5 @@
 # Guardrail: the AWS-managed AdministratorAccess policy must not be attached to anything.
-# Maps to CIS AWS Foundations 1.x / NIST CSF 2.0 PR.AC (exact numbers in Phase 3).
+# Maps to CIS AWS Foundations v5.0.0 1.15 / NIST CSF 2.0 PR.AA-05 (see docs/CONTROL_MAPPING.md).
 #
 # Companion to iam_wildcard.rego: attaching this policy grants the same full admin access
 # without any wildcard appearing in the Terraform code.
@@ -33,7 +33,7 @@ deny contains msg if {
 	some arn in _as_list(value)
 	regex.match(`^arn:aws[a-z-]*:iam::aws:policy/AdministratorAccess$`, arn)
 	msg := sprintf(
-		"%q attaches the AWS-managed AdministratorAccess policy (CIS 1.x / NIST PR.AC)",
+		"%q attaches the AWS-managed AdministratorAccess policy (CIS 1.15 / NIST PR.AA-05)",
 		[resource.address],
 	)
 }

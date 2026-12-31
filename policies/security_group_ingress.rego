@@ -1,5 +1,5 @@
 # Guardrail: security groups must not expose SSH or RDP to the whole internet.
-# Maps to CIS AWS Foundations 5.x / NIST CSF 2.0 PR.AC (exact numbers in Phase 3).
+# Maps to CIS AWS Foundations v5.0.0 5.3, 5.4 / NIST CSF 2.0 PR.IR-01 (see docs/CONTROL_MAPPING.md).
 #
 # Ingress rules are read from every place Terraform can declare them, then judged by one
 # rule: if a rule allows 0.0.0.0/0 (or ::/0) to reach port 22 (SSH) or 3389 (RDP), deny.
@@ -9,7 +9,7 @@
 # Protocol "-1" (all traffic) covers every port. Only tcp, udp and all-traffic rules are
 # checked against ports; other protocols (e.g. icmp) have no TCP/UDP port to expose.
 #
-# Known limitations (Phase 2):
+# Known limitations:
 #   - Odd world-CIDR spellings such as "::0/0" are not recognised.
 #   - A world range split into halves (e.g. 0.0.0.0/1 + 128.0.0.0/1) is not recognised.
 #   - Unknown/computed values (ports or CIDRs only known after apply) are not evaluated.
@@ -25,8 +25,8 @@ import data.pagar.lib.plan
 # Administrative ports that must never be open to the world.
 restricted_ports := {22, 3389}
 
-# CIDRs that mean "the entire internet".
-open_cidrs := {"0.0.0.0/0", "::/0"}
+# CIDRs that mean "the entire internet" -> the CIS requirement covering each.
+open_cidrs := {"0.0.0.0/0": "5.3", "::/0": "5.4"}
 
 deny contains msg if {
 	some rule in _ingress_rules
@@ -35,8 +35,8 @@ deny contains msg if {
 	some port in restricted_ports
 	_covers_port(rule, port)
 	msg := sprintf(
-		"Security group rule %q allows %s to port %d (CIS 5.x / NIST PR.AC)",
-		[rule.address, concat(", ", sort(world)), port],
+		"Security group rule %q allows %s to port %d (CIS %s / NIST PR.IR-01)",
+		[rule.address, concat(", ", sort(world)), port, concat(", ", sort(_cis_numbers(world)))],
 	)
 }
 
@@ -100,8 +100,10 @@ _cidrs(ipv4, ipv6) := [cidr |
 # The "whole internet" CIDRs present in a rule. The ONE place world-openness is decided.
 _world_cidrs(cidrs) := {cidr |
 	some cidr in cidrs
-	cidr in open_cidrs
+	open_cidrs[cidr]
 }
+
+_cis_numbers(world) := {open_cidrs[cidr] | some cidr in world}
 
 # Canonical protocol name: tcp, udp or all. Anything else (icmp, null, ...) is undefined.
 _protocol(raw) := "tcp" if lower(sprintf("%v", [raw])) in {"tcp", "6"}

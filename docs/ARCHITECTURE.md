@@ -59,7 +59,7 @@ in isolation. Both run in CI.
 ## Repo layout (group by feature)
 ```
 pagar/
-├── README.md                 # what it is, 2-command quickstart, mapping table, honest note
+├── README.md                 # what it is, quickstart, mapping table, honest note
 ├── LICENSE
 ├── policies/                 # one concern per file
 │   ├── s3_public_access.rego
@@ -79,9 +79,11 @@ pagar/
 │   ├── cloudtrail_multiregion.rego
 │   ├── cloudtrail_multiregion_test.rego
 │   ├── no_hardcoded_secrets.rego
-│   └── no_hardcoded_secrets_test.rego
-├── lib/                      # shared Rego helpers only if a 2nd caller appears (YAGNI)
-│   └── aws.rego              # e.g. resource-by-type selector, used by >1 policy
+│   ├── no_hardcoded_secrets_test.rego
+│   └── control_numbers_test.rego   # every message cites the right controls
+├── lib/                      # shared Rego helpers
+│   ├── pagar_plan.rego       # plan walker: finds resources in every module
+│   └── pagar_plan_test.rego
 ├── examples/
 │   ├── good/                 # passes every guardrail — the "right way" reference
 │   │   └── main.tf
@@ -91,6 +93,8 @@ pagar/
 ├── docs/
 │   ├── PRD.md
 │   ├── ARCHITECTURE.md
+│   ├── CONTROL_MAPPING.md    # CIS / NIST numbers and their sources
+│   ├── how-it-works.svg      # README diagram
 │   ├── TASKS.md
 │   └── adr/
 │       ├── 0001-engine-opa-conftest.md
@@ -104,15 +108,15 @@ pagar/
         └── ci.yml            # runs opa test + conftest test on push and PR
 ```
 Notes on layout:
-- `lib/aws.rego` is only created when a helper has a real second caller — until then
-  each policy is self-contained (YAGNI; no speculative abstraction).
+- `lib/` holds only helpers with more than one real caller. Everything else stays in its
+  policy file (YAGNI; no speculative abstraction).
 - Rego test files live beside their policy (co-location), one `_test.rego` per policy.
 - Each policy file stays well under the 800-line ceiling; most are tens of lines.
 
 ## Policy conventions
 - Package per concern, e.g. `package pagar.s3.public_access`.
 - Rules emit `deny` with a clear, actionable message that names the resource and the
-  control number, e.g. `"S3 bucket <name> allows public access (CIS 2.1.x / NIST PR.DS)"`.
+  control number, e.g. `"S3 bucket <name> allows public access (CIS 2.1.4 / NIST PR.AA-05)"`.
 - Keep rules flat with early-exit helper rules instead of deep nesting (>4 levels).
 - Comprehensive handling of absent attributes: a missing `server_side_encryption`
   block must be treated as "not encrypted" (fail closed), not skipped.
@@ -127,15 +131,16 @@ On every push and PR to `main`:
    coverage drops below 80%.
 4. For `examples/good/`: `scripts/plan.sh` → `conftest test plan.json` — expect pass.
 5. For `examples/bad/`: `scripts/plan.sh` → `conftest test plan.json` — expect fail,
-   so the step is inverted (the job asserts conftest returns non-zero). This proves
+   so the step asserts the exact number of violations. This proves
    the guardrails actually bite; a bad stack that silently passes is a test failure.
-6. (Later phase) Build the static HTML report and publish as an artifact / Pages.
+6. Secrets scan of the raw `.tf` source of both examples: none in good, exactly one in bad.
+7. (Later phase) Build the static HTML report and publish as an artifact / Pages.
 
 Version pinning of `opa`, `conftest`, and Terraform is explicit (no floating latest)
 so CI is reproducible.
 
 ## Optional HTML report (later phase)
-A single static page in the author's **teal** cloud-security design-system colours that
+A single static page in **blue and green** (two distinct colours, not blended) that
 renders the guardrail list, each control-number mapping, and a pass/fail summary from a
 conftest JSON output (`conftest test --output json`). Static only — no backend, no live
 AWS. Nice-to-have for the portfolio, not required for v1 success criteria.

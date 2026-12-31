@@ -1,5 +1,5 @@
 # Guardrail: no IAM policy may allow every action on every resource (full admin).
-# Maps to CIS AWS Foundations 1.x / NIST CSF 2.0 PR.AC (exact numbers in Phase 3).
+# Maps to CIS AWS Foundations v5.0.0 1.15 / NIST CSF 2.0 PR.AA-05 (see docs/CONTROL_MAPPING.md).
 #
 # Policy text is read from:
 #   - `policy` on aws_iam_policy and aws_iam_{role,user,group}_policy
@@ -35,7 +35,7 @@ deny contains msg if {
 	some target in statement.resources
 	regex.match(`^\*+$`, target)
 	msg := sprintf(
-		"IAM policy %q allows every action on every resource (CIS 1.x / NIST PR.AC)",
+		"IAM policy %q allows every action on every resource (CIS 1.15 / NIST PR.AA-05)",
 		[statement.address],
 	)
 }

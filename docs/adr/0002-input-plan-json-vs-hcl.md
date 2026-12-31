@@ -23,4 +23,6 @@ Evaluate the **`terraform plan` JSON**.
 - Some values are *unknown at plan time* and are omitted from `planned_values`; policies
   must decide how to treat absent attributes (Pagar fails closed where it can; see the
   per-policy "Known limitations").
+- **Exception:** the hardcoded-secrets guardrail reads raw `.tf` source. A plan holds resolved
+  values, so it cannot tell a typed-in secret from one supplied safely at run time.
 - HCL parsing remains a documented fallback for users who cannot run `plan`.

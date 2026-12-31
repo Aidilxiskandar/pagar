@@ -2,7 +2,8 @@
 
 Each resource below plants one guardrail mistake. Running Pagar against this stack
 should produce one failure per entry (entry 4 produces two, one per exposed port: 22 and
-3389), 17 findings in total. This is the "answer key": the planted
+3389), 18 findings in total: 17 from the plan and 1 (entry 17)
+from scanning the `.tf` source. This is the "answer key": the planted
 mistakes double as documentation of what each guardrail catches.
 
 | # | Resource | Planted mistake | Caught by | Control (by number) |
@@ -23,6 +24,7 @@ mistakes double as documentation of what each guardrail catches.
 | 14 | `aws_cloudtrail.single_region` | `is_multi_region_trail` not set | `pagar.cloudtrail.multiregion` | CIS 3.x / NIST DE.AE |
 | 15 | `aws_cloudtrail.switched_off` | `enable_logging = false` | `pagar.cloudtrail.multiregion` | CIS 3.x / NIST DE.AE |
 | 16 | `aws_iam_role_policy_attachment.admin` | Attaches `AdministratorAccess` | `pagar.iam.admin_attachment` | CIS 1.x / NIST PR.AC |
+| 17 | `aws_db_instance.hardcoded_password` | `password` written in the code | `pagar.secrets.hardcoded` (source scan) | CIS 1.x / NIST PR.DS |
 
 > More violations are added here as the guardrail set grows (Phase 2), one planted
 > mistake per new policy. The matching secure versions live in `examples/good`.

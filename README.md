@@ -19,9 +19,10 @@ terraform plan ─► terraform show -json ─► plan.json ─► conftest (Reg
 ```
 
 Policies evaluate the resolved `terraform plan` JSON, so they see concrete values even
-when resources come from variables or modules. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+when resources come from variables or modules. The one exception is the hardcoded-secrets
+guardrail, which scans the raw `.tf` source. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Try it in two commands
+## Try it
 
 Requires [`opa`](https://www.openpolicyagent.org/docs/latest/#running-opa),
 [`conftest`](https://www.conftest.dev/install/) and `terraform`.
@@ -32,6 +33,9 @@ opa test policies/ lib/
 
 # 2. Check an example stack (the "bad" one fails on purpose)
 bash scripts/plan.sh examples/bad && conftest test examples/bad/plan.json --all-namespaces -p policies -p lib
+
+# 3. Scan the Terraform source for hardcoded secrets
+conftest test examples/bad/main.tf --parser hcl2 -n pagar.secrets.hardcoded -p policies -p lib
 ```
 
 The secure reference stack is `examples/good`; the insecure one with planted mistakes is
@@ -52,7 +56,7 @@ benchmark text is reproduced — see [ADR 0003](docs/adr/0003-control-number-onl
 | RDS | Encrypted + not public | CIS 2.3.x / NIST PR.DS |
 | EBS | Encryption enabled | CIS 2.2.x / NIST PR.DS |
 | CloudTrail | Every trail enabled and multi-region | CIS 3.x / NIST DE.AE |
-| `.tf` hygiene | No hardcoded secrets *(Phase 2)* | CIS 1.x / NIST PR.DS |
+| `.tf` hygiene | No hardcoded secrets in `.tf` / `.tfvars` source | CIS 1.x / NIST PR.DS |
 
 ## Project docs
 

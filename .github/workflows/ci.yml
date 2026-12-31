@@ -79,3 +79,16 @@ jobs:
           echo "bad example violations: ${n} (expected 17)"
           # Asserting the exact count means CI notices if any single guardrail stops biting.
           test "${n}" -eq 17
+
+      # Reads the raw .tf source: in a plan, a hardcoded secret looks the same as a safe one.
+      - name: Secrets scan must pass the good example and catch the planted secret
+        run: |
+          scan() {
+            out=$(conftest test "examples/$1/main.tf" --parser hcl2 -n pagar.secrets.hardcoded -p policies -p lib --output json) || true
+            echo "${out}" | jq '[.[] | (.failures // [])[]] | length'
+          }
+          good=$(scan good)
+          bad=$(scan bad)
+          echo "hardcoded secrets: good ${good} (expected 0), bad ${bad} (expected 1)"
+          test "${good}" -eq 0
+          test "${bad}" -eq 1

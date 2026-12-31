@@ -197,3 +197,17 @@ resource "aws_iam_role_policy_attachment" "admin" {
   role       = "pagar-example-bad-app"
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
 }
+
+# VIOLATION 17 (no_hardcoded_secrets): the database password is written in the code. This one
+# is found by scanning this file, not the plan. The value is made up.
+resource "aws_db_instance" "hardcoded_password" {
+  identifier          = "pagar-example-bad-hardcoded-password"
+  engine              = "postgres"
+  instance_class      = "db.t3.micro"
+  allocated_storage   = 20
+  username            = "pagar"
+  password            = "not-a-real-password"
+  skip_final_snapshot = true
+  storage_encrypted   = true
+  publicly_accessible = false
+}

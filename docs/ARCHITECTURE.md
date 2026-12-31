@@ -70,6 +70,8 @@ pagar/
 │   ├── security_group_ingress_test.rego
 │   ├── iam_wildcard.rego
 │   ├── iam_wildcard_test.rego
+│   ├── iam_admin_attachment.rego
+│   ├── iam_admin_attachment_test.rego
 │   ├── rds_encryption.rego
 │   ├── rds_encryption_test.rego
 │   ├── ebs_encryption.rego

@@ -120,3 +120,59 @@ resource "aws_iam_policy" "read_data" {
   name   = "pagar-example-good-read-data"
   policy = data.aws_iam_policy_document.read_data.json
 }
+
+# Database: encrypted, and reachable only from inside the network.
+resource "aws_db_instance" "data" {
+  identifier                  = "pagar-example-good-data"
+  engine                      = "postgres"
+  instance_class              = "db.t3.micro"
+  allocated_storage           = 20
+  username                    = "pagar"
+  manage_master_user_password = true
+  skip_final_snapshot         = true
+  storage_encrypted           = true
+  publicly_accessible         = false
+}
+
+resource "aws_ebs_volume" "data" {
+  availability_zone = "ap-southeast-1a"
+  size              = 10
+  encrypted         = true
+}
+
+# The root disk is declared so that its encryption is visible in the plan.
+resource "aws_instance" "web" {
+  ami           = "ami-12345678" # placeholder
+  instance_type = "t3.micro"
+
+  root_block_device {
+    encrypted = true
+  }
+}
+
+# Launch templates take `encrypted` as a string, so this also exercises that form.
+resource "aws_launch_template" "web" {
+  name = "pagar-example-good-web"
+
+  block_device_mappings {
+    device_name = "/dev/sda1"
+
+    ebs {
+      encrypted = true
+    }
+  }
+}
+
+# Audit log for every region. A real deployment also needs a bucket policy for CloudTrail.
+resource "aws_cloudtrail" "main" {
+  name                  = "pagar-example-good-trail"
+  s3_bucket_name        = aws_s3_bucket.data.id
+  is_multi_region_trail = true
+  enable_logging        = true
+}
+
+# An AWS-managed policy with limited access is fine.
+resource "aws_iam_role_policy_attachment" "read_only" {
+  role       = "pagar-example-good-auditor"
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}

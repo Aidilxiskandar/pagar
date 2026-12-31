@@ -136,3 +136,64 @@ resource "aws_iam_policy" "admin" {
     }]
   })
 }
+
+# VIOLATION 10 (rds_encryption): storage_encrypted is left out, so storage is not encrypted.
+resource "aws_db_instance" "unencrypted" {
+  identifier                  = "pagar-example-bad-unencrypted"
+  engine                      = "postgres"
+  instance_class              = "db.t3.micro"
+  allocated_storage           = 20
+  username                    = "pagar"
+  manage_master_user_password = true
+  skip_final_snapshot         = true
+  publicly_accessible         = false
+}
+
+# VIOLATION 11 (rds_encryption): encrypted, but given a public address.
+resource "aws_db_instance" "public" {
+  identifier                  = "pagar-example-bad-public"
+  engine                      = "postgres"
+  instance_class              = "db.t3.micro"
+  allocated_storage           = 20
+  username                    = "pagar"
+  manage_master_user_password = true
+  skip_final_snapshot         = true
+  storage_encrypted           = true
+  publicly_accessible         = true
+}
+
+# VIOLATION 12 (ebs_encryption): encryption is left out.
+resource "aws_ebs_volume" "data" {
+  availability_zone = "ap-southeast-1a"
+  size              = 10
+}
+
+# VIOLATION 13 (ebs_encryption): the instance's root disk is explicitly unencrypted.
+resource "aws_instance" "web" {
+  ami           = "ami-12345678" # placeholder
+  instance_type = "t3.micro"
+
+  root_block_device {
+    encrypted = false
+  }
+}
+
+# VIOLATION 14 (cloudtrail_multiregion): only records activity in one region.
+resource "aws_cloudtrail" "single_region" {
+  name           = "pagar-example-bad-single-region"
+  s3_bucket_name = aws_s3_bucket.logs.id
+}
+
+# VIOLATION 15 (cloudtrail_multiregion): covers every region, but logging is switched off.
+resource "aws_cloudtrail" "switched_off" {
+  name                  = "pagar-example-bad-switched-off"
+  s3_bucket_name        = aws_s3_bucket.logs.id
+  is_multi_region_trail = true
+  enable_logging        = false
+}
+
+# VIOLATION 16 (iam_admin_attachment): full admin through AWS's own managed policy.
+resource "aws_iam_role_policy_attachment" "admin" {
+  role       = "pagar-example-bad-app"
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}

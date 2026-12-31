@@ -48,9 +48,10 @@ benchmark text is reproduced — see [ADR 0003](docs/adr/0003-control-number-onl
 | S3 | Encryption configured + versioning enabled | CIS 2.1.x / NIST PR.DS |
 | Security group | No `0.0.0.0/0` to SSH/RDP | CIS 5.x / NIST PR.AC |
 | IAM | No `Action:"*"` + `Resource:"*"` | CIS 1.x / NIST PR.AC |
-| RDS | Encrypted + not public *(Phase 2)* | CIS 2.3.x / NIST PR.DS |
-| EBS | Encryption enabled *(Phase 2)* | CIS 2.2.x / NIST PR.DS |
-| CloudTrail | Enabled, multi-region *(Phase 2)* | CIS 3.x / NIST DE.AE |
+| IAM | AWS-managed `AdministratorAccess` not attached | CIS 1.x / NIST PR.AC |
+| RDS | Encrypted + not public | CIS 2.3.x / NIST PR.DS |
+| EBS | Encryption enabled | CIS 2.2.x / NIST PR.DS |
+| CloudTrail | Every trail enabled and multi-region | CIS 3.x / NIST DE.AE |
 | `.tf` hygiene | No hardcoded secrets *(Phase 2)* | CIS 1.x / NIST PR.DS |
 
 ## Project docs
